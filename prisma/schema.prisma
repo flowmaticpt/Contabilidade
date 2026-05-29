@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id          String   @id @default(cuid())
+  nome        String
+  nif         String   @unique
+  niss        String?
+  morada      String?
+  codigoPostal String?
+  localidade  String?
+  cae         String?
+  regimeIva   String   @default("MENSAL")
+  inicio      DateTime @default(now())
+  email       String?
+  telefone    String?
+  iban        String?
+  capital     Float?
+  passwordAT  String?
+  passwordSS  String?
+  atcudSerie  String?
+  atcudCodigo String?
+  socios      Socio[]
+  createdAt   DateTime @default(now())
+}
+
+model Socio {
+  id         String   @id @default(cuid())
+  nome       String
+  nif        String
+  niss       String?
+  quota      Float
+  email      String?
+  gerente    Boolean  @default(true)
+  empresaId  String
+  empresa    Empresa  @relation(fields: [empresaId], references: [id])
+}
+
+model Cliente {
+  id        String   @id @default(cuid())
+  nome      String
+  nif       String?
+  morada    String?
+  email     String?
+  telefone  String?
+  faturas   Fatura[]
+  createdAt DateTime @default(now())
+}
+
+model Fornecedor {
+  id        String    @id @default(cuid())
+  nome      String
+  nif       String?
+  morada    String?
+  email     String?
+  despesas  Despesa[]
+  createdAt DateTime  @default(now())
+}
+
+model Fatura {
+  id           String        @id @default(cuid())
+  numero       String        @unique
+  atcud        String?
+  tipo         String        @default("FATURA")
+  data         DateTime
+  dataVenc     DateTime?
+  clienteId    String?
+  cliente      Cliente?      @relation(fields: [clienteId], references: [id])
+  linhas       LinhaFatura[]
+  subtotal     Float
+  ivaTotal     Float
+  total        Float
+  estado       String        @default("EMITIDA")
+  observacoes  String?
+  comunicadaAt Boolean       @default(false)
+  lancamentos  Lancamento[]
+  createdAt    DateTime      @default(now())
+}
+
+model LinhaFatura {
+  id         String  @id @default(cuid())
+  faturaId   String
+  fatura     Fatura  @relation(fields: [faturaId], references: [id], onDelete: Cascade)
+  descricao  String
+  quantidade Float
+  precoUnit  Float
+  taxaIva    Float   @default(23)
+  subtotal   Float
+  iva        Float
+  total      Float
+}
+
+model Despesa {
+  id           String      @id @default(cuid())
+  data         DateTime
+  descricao    String
+  categoria    String
+  contaSnc     String?
+  fornecedorId String?
+  fornecedor   Fornecedor? @relation(fields: [fornecedorId], references: [id])
+  subtotal     Float
+  iva          Float       @default(0)
+  total        Float
+  documento    String?
+  estado       String      @default("PENDENTE")
+  lancamentos  Lancamento[]
+  createdAt    DateTime    @default(now())
+}
+
+model Funcionario {
+  id          String        @id @default(cuid())
+  nome        String
+  nif         String
+  niss        String?
+  categoria   String        @default("GERENTE")
+  salarioBase Float
+  taxaIrs     Float         @default(0)
+  ativo       Boolean       @default(true)
+  dataInicio  DateTime      @default(now())
+  remuneracoes Remuneracao[]
+}
+
+model Remuneracao {
+  id             String      @id @default(cuid())
+  funcionarioId  String
+  funcionario    Funcionario @relation(fields: [funcionarioId], references: [id])
+  mes            Int
+  ano            Int
+  salarioBase    Float
+  subsidios      Float       @default(0)
+  descontosIrs   Float
+  descontoSsEmp  Float
+  contribSsEnt   Float
+  liquido        Float
+  estado         String      @default("PROCESSADO")
+  createdAt      DateTime    @default(now())
+}
+
+model Lancamento {
+  id          String   @id @default(cuid())
+  data        DateTime
+  descricao   String
+  contaDb     String
+  contaCr     String
+  valor       Float
+  faturaId    String?
+  fatura      Fatura?  @relation(fields: [faturaId], references: [id])
+  despesaId   String?
+  despesa     Despesa? @relation(fields: [despesaId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model PeriodoIVA {
+  id            String    @id @default(cuid())
+  ano           Int
+  mes           Int?
+  trimestre     Int?
+  ivaLiquidado  Float     @default(0)
+  ivaDedutivel  Float     @default(0)
+  ivaPagar      Float     @default(0)
+  estado        String    @default("ABERTO")
+  dataSubmit    DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model ObrigacaoFiscal {
+  id        String   @id @default(cuid())
+  tipo      String
+  descricao String
+  prazo     DateTime
+  estado    String   @default("PENDENTE")
+  notas     String?
+  ano       Int
+  mes       Int?
+  createdAt DateTime @default(now())
+}
